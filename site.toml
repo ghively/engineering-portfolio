@@ -1,0 +1,32 @@
+# Site settings. Everything a visitor sees about you comes from this file
+# and projects.toml. Keep it general: no employer, no city, no email or phone.
+# `python3 build.py check` scans both files and the built page for those.
+
+# GitHub account the project repos live under. Used to build repo links.
+github_user = "ghively"
+
+# The name shown at the top of the page. A handle or a first name.
+display_name = "ghively"
+
+# Shown under the name and in search results.
+tagline = "Infrastructure engineer building AI agents that operate systems safely."
+
+# A few short paragraphs. Plain text; a blank line starts a new paragraph.
+about = """
+I'm an infrastructure and DevOps engineer. I build with AI coding agents, and most of what I build is about \
+letting agents work on real systems without making a mess: guard rails, human approval, audit trails, \
+knowledge they can trust, and the right-sized model for each step.
+
+The commands shown here need no accounts or keys, and the demos use made-up data. The code for each project is public on GitHub. \
+Each project says what it shows, the command that runs it, and what happened when it ran. Results from earlier runs are marked as recorded.
+"""
+
+# What you work with, grouped. Order is kept.
+[skills]
+"Infrastructure" = ["Linux", "Windows Server", "Ansible", "Terraform / OpenTofu", "Docker", "Kubernetes", "AWS"]
+"Automation" = ["Python (reading and scripting)", "PowerShell", "Bash", "GitHub Actions", "GitLab CI/CD", "n8n"]
+"AI agents" = ["MCP servers", "Agent guard rails", "Retrieval and knowledge graphs", "Evals and tracing", "Model routing"]
+
+# Links shown in the header and footer. Leave a value empty to hide it.
+[links]
+github = "https://github.com/ghively"

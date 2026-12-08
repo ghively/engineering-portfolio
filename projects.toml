@@ -1,0 +1,234 @@
+# One [[project]] block per repo. The site is built from this file alone.
+#
+# status decides how a project is shown:
+#   planned    title and summary only, marked "Planned"
+#   building   title, summary and what it will show, marked "In progress"
+#   ready      everything, marked "Built" (no repo link)
+#   published  everything, with a link to the repo
+#
+# A project needs more fields the further along it is. `python3 build.py check`
+# tells you exactly what's missing. Fields:
+#   repo      repo name under site.toml's github_user (required)
+#   title     short human name (required)
+#   summary   one or two sentences: the problem and what the repo does (required)
+#   status    see above (required)
+#   order     lower comes first (required)
+#   featured  true puts it in the large card at the top (optional, one at most)
+#   shows     what a reviewer learns from it, one line each (building and later)
+#   run       the command a reviewer types in a copy of the repo (ready and later)
+#   needs     what they need installed to run it (ready and later)
+#   results   what happened when it ran: numbers, outcomes (ready and later)
+#   tags      short technology labels (optional)
+#
+# Claim only what was run; label simulated, stand-in and recorded results.
+# Nothing from an employer and nothing personal.
+
+[[project]]
+repo = "mlwiki"
+title = "Small-model encyclopedia"
+status = "published"
+order = 1
+featured = true
+summary = "An encyclopedia of small AI models and classic machine-learning methods that run on one machine, researched and maintained by agents, with a search tool for other agents."
+shows = [
+  "A research agent on a set budget, split so the job that reads outside text can't write to the repo and the job that writes never sees the API key",
+  "A release gate that holds back model-written text unless a checked sample passes",
+  "Sentences copied word for word from projects' own pages in place of rewritten summaries",
+  "Graph and hybrid search over the catalog, offered to agents through an MCP server",
+]
+run = """
+python3 tools/build_pages.py
+python3 -m unittest discover -s tests
+uv run lookup/evaluate.py"""
+needs = "Python 3, and uv for the last line, which downloads packages and a small embedding model. No keys. The catalog holds real research notes, not made-up data."
+results = [
+  "The page builder turns the research files into 20 families, 641 categories and 9,676 entries, matching the committed pages",
+  "166 tests pass on Python 3.12 and 3.14",
+  "On 30 test questions the graph search puts a fitting entry first 73% of the time against 57% for embeddings alone, but gets any fit into the top five less often (80% against 83%). It is a small test, written by the AI agent that built the search",
+  "Recorded in the repo, not rerun for this page: a language model wrote guides for 6,998 entries, reviewer agents found 11 of a sample of 20 seriously wrong against a limit of 1, and the guides were held back",
+  "Limits: the daily research run is paused, memory figures are estimates, and the spot checks were done by AI agents, not a person. The MCP server and the research agent were not run for this page",
+]
+tags = ["Python", "Agents", "MCP", "Retrieval", "CI gates"]
+
+[[project]]
+repo = "specialist-router"
+title = "Small-model chains"
+status = "published"
+order = 2
+summary = "Small local models and plain code that fill in the encyclopedia by copying sentences from each project's own page, holding back what they are not sure of. The same repo has a separate demo that chains a classic learner, small models and a large fallback to write a change log."
+shows = [
+  "A model picks sentence numbers and code copies the text, so nothing is rewritten",
+  "A usefulness score decides which sentences are released, with a second subject check for the two advice fields",
+  "In the change-log demo, a classifier that learns from labels, with the large model called only when it is unsure or a check fails",
+  "A benchmark of that chain against one large model on the same changes",
+]
+run = """
+uv run python examples/demo.py
+cd changelog-chain
+python3 -m venv .venv && . .venv/bin/activate && pip install -e . && smchain demo
+scripts/rerun_real.sh replay"""
+needs = "uv for the first command; Python 3.10 or newer for the rest. Installs need network access. No GPU, model server or API key."
+results = [
+  "Catalog chain, offline: a stand-in answers in place of the 9B model on one made-up project, and 3 of 4 picked sentences are released. This shows the hand-offs, not the quality",
+  "Catalog chain, recorded and not rerun for this page: 50 of 54 released lines were useful at the cut-off it uses. That cut-off was chosen after seeing results, labels came from a hosted model rather than a person, the test sets are not in the repo, and it has not been compared with one large model",
+  "Change-log demo, simulated language models with assumed error rates: on 581 made-up changes the chain and the large model alone both pick the right ticket 88.1% of the time, the chain calls the large model for 41.6% of changes, and estimated cost per 1,000 changes is $2.08 against $7.94",
+  "Change-log recorded run, replayed from saved answers with the same results: two real 3B models on a CPU and a stand-in for the large model. On 300 made-up changes it is 91.3% against 89.7% (a tie at this size), at an estimated $2.97 against $8.02 per 1,000",
+  "Where that run loses: changes with no ticket (83.3% against 96.7%) and speed. The cost gap holds against that large model's prices; no cheaper one was run",
+  "113 catalog-chain tests pass on Python 3.13; 37 change-log tests pass on Python 3.10 and 3.13",
+]
+tags = ["Python", "Machine learning", "LLM routing", "Benchmarks"]
+
+[[project]]
+repo = "safe-agent-ops"
+title = "Safe agent operations"
+status = "published"
+order = 3
+summary = "A policy gateway between an AI agent and the systems it operates. Every request is checked against one readable rulebook before anything runs."
+shows = [
+  "Per-role permissions and four risk levels; any change to production needs a person",
+  "Human approval that the agent can't give itself, that expires, and that runs exactly what was approved, once",
+  "A hash-chained audit trail that detects edited, deleted or reordered history",
+  "A broken policy file is refused when it loads, not halfway through a run",
+]
+run = "python3 -m safe_ops demo"
+needs = "Python 3.11 or newer. No installs, accounts or keys."
+results = [
+  "A scripted agent works a made-up incident and makes 8 requests: reads run, a production scale-up waits for approval, a database delete is blocked",
+  "The agent's attempt to approve its own request is refused; a named approver's yes runs it once, and a second yes is refused",
+  "Editing one line of a copy of the audit trail is caught by the integrity check; lines cut off the end are caught only against a saved copy of the latest hash",
+  "The agent is a fixed script, the systems are pretend and approvers are just names, so this shows the pattern, not a product",
+  "77 tests pass on Python 3.11, 3.12 and 3.13",
+]
+tags = ["Python", "Policy as code", "Audit", "Human in the loop"]
+
+[[project]]
+repo = "mcp-guarded-api"
+title = "Guarded MCP tools"
+status = "published"
+order = 4
+summary = "An MCP server that lets an AI agent use an enterprise-style REST API safely: typed tools, checked inputs, rate-limit handling, and a confirmation step before anything destructive."
+shows = [
+  "Typed MCP tools whose input rules are published in their schemas, so a bad call never reaches the API",
+  "Retry-After handling for rate limits, retrying only what is safe to retry",
+  "One-time, expiring confirmation tokens for deletes, and a policy that refuses the worst actions outright",
+  "A real MCP client driving the server over stdio, the same way a desktop agent host would",
+]
+run = "python3 -m venv .venv && . .venv/bin/activate && pip install -e . && guarded-api-demo"
+needs = "Python 3.10 or newer (the install needs network access), or Docker (docker compose run --rm demo, which uses local port 8080). No credentials."
+results = [
+  "Against a mock service desk API with no safety rules of its own: 4 calls allowed, 6 stopped by the guard rails",
+  "Deleting a protected project is denied even though the API would have done it",
+  "A burst of 12 reads against a 5-per-second limit all succeed after honoring Retry-After",
+  "The user's approval is scripted: the demo answers yes on their behalf",
+  "The demo checks every step and fails if any guard rail misbehaves; 69 tests pass on Python 3.10, 3.12 and 3.13",
+]
+tags = ["Python", "MCP", "Pydantic", "Docker"]
+
+[[project]]
+repo = "ops-agent"
+title = "Operations assistant"
+status = "published"
+order = 5
+summary = "A self-hosted knowledge and operations assistant for a small homelab or team: it answers from a knowledge base, checks services and works a monitoring stack, and a signed-in person must approve anything that changes something. The published copy has been tested offline but never deployed."
+shows = [
+  "An approve or decline card in front of every state-changing tool, with guests limited to read-only tools",
+  "Narrow typed tools instead of a shell, and an audit log of every decision",
+  "An agent backend (Strands Agents, FastAPI) joined to a web front end over AG-UI",
+]
+run = """
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -r agent/requirements.txt pytest httpx ruff
+ruff check --select F,E9,B . && pytest -q
+cd ui && pnpm install --frozen-lockfile
+pnpm --filter @repo/app exec vitest run"""
+needs = "Python 3.12, and Node with pnpm for the last two lines. Installs need network access. No keys or running services."
+results = [
+  "Offline, with a fake model and no backends: the lint is clean, 42 Python tests pass and 22 UI tests pass",
+  "The code ran on one private installation, then was cleaned and partly changed for publication. This published copy has never been deployed end to end",
+  "Not run: building or starting the containers, any live backend, the monitoring-host sidecar, and the end-to-end tests. Expect to fix things on a first install",
+  "Known limit: prompt injection is contained only by the approval card, so a person has to read what they approve",
+]
+tags = ["Python", "Agents", "FastAPI", "Next.js", "Observability", "Human in the loop"]
+
+[[project]]
+repo = "hermes-field-engineering-lab"
+title = "Hermes field engineering lab"
+status = "published"
+order = 6
+summary = "A Hermes Agent deployment for a fictional company, put together the way a field engineer would hand it to a customer: configuration, checks, scenario tests and a runbook."
+shows = [
+  "Preflight checks that stop a misconfigured deployment before it ships",
+  "Configuration, skills and messaging set up as code",
+  "An offline mock mode that runs without model keys",
+]
+run = 'make demo'
+needs = "Python 3.11 or newer and make. The first run installs PyYAML, so it needs network access. No model keys."
+results = [
+  'The deployment bundle passes 28 of 28 preflight checks; a deliberately broken one is stopped with 11 blocking problems and 10 warnings',
+  '6 of 6 scenarios pass, the evals catch all 6 misbehaving runs, and the tool allowlist blocks every dangerous call',
+  'The agent runs are scripted, so this tests the guard rails and grading, not how any model behaves; the live mode that drives a real agent was not run for this page',
+  '81 tests pass on Python 3.11, 3.12 and 3.13',
+]
+tags = ["Hermes Agent", "Field engineering", "Python"]
+
+[[project]]
+repo = "hermes-runtime-reliability"
+title = "Hermes runtime reliability"
+status = "published"
+order = 7
+summary = "Eight real bugs in an agent runtime, five from public Hermes Agent issues and three hit in a private fork, each distilled into an offline reproducer with a fix and a regression test."
+shows = [
+  "Turning a vague agent failure into a small offline reproducer",
+  "A fix for each case, checked against a small model of the buggy code and of the fixed code",
+]
+run = 'python3 -m hrr'
+needs = "Python 3.11 or newer. No installs, accounts or keys."
+results = [
+  '8 of 8 cases: the bug shows in the model of the buggy code and the fix passes',
+  'Each case is a distilled model of the failing code, not a run of Hermes Agent itself',
+  '13 of 13 checks against pinned upstream source match the write-ups (python3 -m hrr upstream, which needs network access)',
+  '31 tests pass on Python 3.11, 3.12 and 3.13',
+]
+tags = ["Hermes Agent", "Reliability", "Testing"]
+
+[[project]]
+repo = "hermes-operator-toolkit"
+title = "Hermes operator toolkit"
+status = "published"
+order = 8
+summary = "What an operator needs to keep an agent deployment healthy: runbooks, skills, health checks and a plugin."
+shows = [
+  "Operational runbooks written for the people on call, not for the author",
+  "Health checks and a plugin built on the agent's own extension points",
+]
+run = 'make demo'
+needs = "Python 3.11 or newer and make. The first run installs PyYAML, pytest and ruff, so it needs network access."
+results = [
+  'The production template checks clean; a broken setup is reported with 5 errors, 5 warnings and 1 note',
+  'In a scripted session against a stand-in for the plugin interface, a change freeze blocks a restart, a hidden delete and a code patch, and the fake API key is redacted in the audit log',
+  'This is a guard rail, not a sandbox: it only sees tool arguments, so a program that edits a protected file without naming it gets through when no freeze is on',
+  '197 tests pass on Python 3.11, 3.12 and 3.13',
+]
+tags = ["Hermes Agent", "Operations", "Runbooks"]
+
+[[project]]
+repo = "infra-kb"
+title = "Infrastructure knowledge base"
+status = "published"
+order = 9
+summary = "Answers questions about infrastructure from many sources at once, and says where each fact came from, how old it is, and when sources disagree."
+shows = [
+  "Collectors for CMDB exports, DNS zones, Terraform state, monitoring inventories, service catalogs, team directories, runbooks, backup reports and other CSV tables",
+  "A searchable store plus a knowledge graph, with every fact traced to its file and line",
+  "Stale and conflicting facts flagged, with the reason one value was kept over another",
+]
+run = "python3 -m infra_kb demo"
+needs = "Python 3.11 or newer. No installs."
+results = [
+  "9 invented sources become 27 entities, 141 facts and 12 searchable passages",
+  "Asked where a service's database runs and who to page, it answers with 17 file-and-line citations and flags 3 conflicts, 2 stale items and 1 mention of a retired host",
+  "A full check of the store finds 4 conflicts, 13 stale values, 4 name problems and 1 planted secret, which it masks",
+  "On Python 3.11, 3.12 and 3.13, 107 of 123 tests pass and 16 that need optional packages or models are skipped",
+  "The optional ML mode (which also reads PDF and Office files) and the MCP server were not run for this page",
+]
+tags = ["Python", "SQLite", "Knowledge graph", "Retrieval"]
