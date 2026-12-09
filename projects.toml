@@ -233,3 +233,25 @@ results = [
   "The optional ML mode (which also reads PDF and Office files) and the MCP server were not run for this page",
 ]
 tags = ["Python", "SQLite", "Knowledge graph", "Retrieval"]
+
+[[project]]
+repo = "claude-code-rolloutkit"
+title = "Claude Code rollout kit"
+status = "published"
+order = 10
+summary = "The kit a platform team would use to put 200 engineers on Claude Code in 30 days at a made-up payment processor with systems in PCI DSS scope, without cardholder data leaving scope."
+shows = [
+  "Managed settings in three tiers, from a light pilot policy to a locked-down policy for repos near the cardholder data environment",
+  "A guardrail hook that blocks card numbers and secrets in prompts and tool calls, fails closed, and masks them in command output",
+  "A private plugin marketplace that ships the hook and two read-only runbooks, with settings that lock Claude Code to it",
+  "A monitoring stack (OpenTelemetry Collector, Prometheus, Grafana), an Amazon Bedrock setup, and a rollout checklist and FAQ for the security team",
+]
+run = "bash scripts/test-all.sh"
+needs = "bash, jq, and Python 3 with pytest and PyYAML. No accounts or keys. Northwind Payments is made up, and every host, account number and ID is synthetic."
+results = [
+  "The policy validator passes all three tiers and its own 6 tests",
+  "36 hook tests and 47 detector tests pass, and the repo checks find no secret-shaped strings",
+  "Every setting was checked against the Claude Code docs on 2026-11-16",
+  "Limits: not run against a live Claude Code client, collector or AWS account. The Terraform and `claude plugin validate` were not run",
+]
+tags = ["Claude Code", "Policy", "PCI DSS", "OpenTelemetry", "Bedrock"]
