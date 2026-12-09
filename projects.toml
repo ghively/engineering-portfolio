@@ -72,8 +72,8 @@ results = [
   "Catalog chain, offline: a stand-in answers in place of the 9B model on one made-up project, and 3 of 4 picked sentences are released. This shows the hand-offs, not the quality",
   "Catalog chain, recorded and not rerun for this page: 50 of 54 released lines were useful at the cut-off it uses. That cut-off was chosen after seeing results, labels came from a hosted model rather than a person, the test sets are not in the repo, and it has not been compared with one large model",
   "Change-log demo, simulated language models with assumed error rates: on 581 made-up changes the chain and the large model alone both pick the right ticket 88.1% of the time, the chain calls the large model for 41.6% of changes, and estimated cost per 1,000 changes is $2.08 against $7.94",
-  "Change-log recorded run, replayed from saved answers with the same results: two real 3B models on a CPU and a stand-in for the large model. On 300 made-up changes it is 91.3% against 89.7% (a tie at this size), at an estimated $2.97 against $8.02 per 1,000",
-  "Where that run loses: changes with no ticket (83.3% against 96.7%) and speed. The cost gap holds against that large model's prices; no cheaper one was run",
+  "Change-log recorded run, replayed from saved answers with the same results: two real 3B models on a CPU, with Claude Opus as the large model (it answered through a queue, so its cost is worked out from tokens, not billed). On 300 made-up changes the chain gets 91.3% against 89.7% for Claude Opus alone (a tie at this size), at an estimated $2.97 against $8.02 per 1,000",
+  "Where that run loses: changes with no ticket (83.3% against 96.7%) and speed. The cost gap holds against Claude Opus prices; no cheaper one was run",
   "116 catalog-chain tests pass on Python 3.13; 37 change-log tests pass on Python 3.13. The recorded run was replayed again for this page and gave the same results",
 ]
 tags = ["Python", "Machine learning", "LLM routing", "Benchmarks"]
