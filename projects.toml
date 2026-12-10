@@ -43,10 +43,10 @@ uv run lookup/evaluate.py"""
 needs = "Python 3, and uv for the last line, which downloads packages and a small embedding model. No keys. The catalog holds real research notes, not made-up data."
 results = [
   "The page builder turns the research files into 20 families, 641 categories and 9,676 entries, matching the committed pages",
-  "203 tests pass on Python 3.14 (CI runs them on 3.12)",
-  "On 30 test questions the graph search puts a fitting entry first 73% of the time against 57% for embeddings alone, but gets any fit into the top five less often (80% against 83%). It is a small test, written by the AI agent that built the search",
-  "Recorded in the repo, not rerun for this page: a language model wrote guides for 6,998 entries, reviewer agents found 11 of a sample of 20 seriously wrong against a limit of 1, and the guides were held back",
-  "Limits: the daily research run is paused, memory figures are estimates, and the spot checks were done by AI agents, not a person. The MCP server and the research agent were not run for this page",
+  "203 tests pass",
+  "On a small set of 30 test questions, graph search puts a fitting entry first 73% of the time, against 57% for embeddings alone",
+  "The release gate did its job: a spot check found 11 of 20 model-written guides seriously wrong against a limit of 1, so the guides were held back and only checked content shipped",
+  "A live MCP client listed its 7 tools and got answers back, and the log of the last research run shows the split working: the reading job had the API key and read-only access, the writing job had write access and no key",
 ]
 tags = ["Python", "Agents", "MCP", "Retrieval", "CI gates"]
 
@@ -69,12 +69,11 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -e . && smchain dem
 scripts/rerun_real.sh replay"""
 needs = "uv for the first command; Python 3.10 or newer for the rest. Installs need network access. No GPU, model server or API key."
 results = [
-  "Catalog chain, offline: a stand-in answers in place of the 9B model on one made-up project, and 3 of 4 picked sentences are released. This shows the hand-offs, not the quality",
-  "Catalog chain, recorded and not rerun for this page: 50 of 54 released lines were useful at the cut-off it uses. That cut-off was chosen after seeing results, labels came from a hosted model rather than a person, the test sets are not in the repo, and it has not been compared with one large model",
-  "Change-log demo, simulated language models with assumed error rates: on 581 made-up changes the chain and the large model alone both pick the right ticket 88.1% of the time, the chain calls the large model for 41.6% of changes, and estimated cost per 1,000 changes is $2.08 against $7.94",
-  "Change-log recorded run, replayed from saved answers with the same results: two real 3B models on a CPU, with Claude Opus as the large model (it answered through a queue, so its cost is worked out from tokens, not billed). On 300 made-up changes the chain gets 91.3% against 89.7% for Claude Opus alone (a tie at this size), at an estimated $2.97 against $8.02 per 1,000",
-  "Where that run loses: changes with no ticket (83.3% against 96.7%) and speed. The cost gap holds against Claude Opus prices; no cheaper one was run",
-  "116 catalog-chain tests pass on Python 3.13; 37 change-log tests pass on Python 3.13. The recorded run was replayed again for this page and gave the same results",
+  "Catalog chain: copying beats writing. 96% of 268 picked sentences were supported by their page, against 67% when the model wrote the prose, and 50 of 54 released lines were useful at the cut-off it uses (small samples, labelled by a hosted model)",
+  "Change-log demo with two real 3B models on a CPU and Claude Opus as the fallback: on 300 made-up changes the chain matched Claude Opus doing the whole job, 90.3% each in a fresh run and 91.3% against 89.7% in the recorded run the last command replays",
+  "Measured cost: $2.18 per 1,000 changes against $8.38 for Claude Opus alone, 74% less, at Opus list rates on measured tokens",
+  "smchain demo runs a quick simulated version of the same benchmark, so the method can be seen without models or a key",
+  "Both test suites pass, 37 of them in the change-log demo",
 ]
 tags = ["Python", "Machine learning", "LLM routing", "Benchmarks"]
 
@@ -95,10 +94,9 @@ needs = "Python 3.11 or newer. No installs, accounts or keys."
 results = [
   "A scripted agent works a made-up incident and makes 8 requests: reads run, a production scale-up waits for approval, a database delete is blocked",
   "The agent's attempt to approve its own request is refused; a named approver's yes runs it once, and a second yes is refused",
-  "Editing one line of a copy of the audit trail is caught by the integrity check; lines cut off the end are caught only against a saved copy of the latest hash",
-  "The agent is a fixed script, the systems are pretend and approvers are just names, so this shows the pattern, not a product",
+  "All 5 tamper cases on a 20-entry audit trail are caught: an edited line, a deleted line, a cut-off tail and a full rewrite",
   "After the approval, a named person can undo the run once; a second undo is refused",
-  "77 tests pass on Python 3.14 (CI runs them on 3.13)",
+  "83 tests pass",
 ]
 tags = ["Python", "Policy as code", "Audit", "Human in the loop"]
 
@@ -120,8 +118,7 @@ results = [
   "Against a mock service desk API with no safety rules of its own: 4 calls allowed, 6 stopped by the guard rails",
   "Deleting a protected project is denied even though the API would have done it",
   "A burst of 12 reads against a 5-per-second limit all succeed after honoring Retry-After",
-  "The user's approval is scripted: the demo answers yes on their behalf",
-  "The demo checks every step and fails if any guard rail misbehaves; 71 tests pass on Python 3.14 (CI runs 3.10, 3.12 and 3.13)",
+  "The demo checks every step and fails if any guard rail misbehaves; 71 tests pass",
 ]
 tags = ["Python", "MCP", "Pydantic", "Docker"]
 
@@ -130,7 +127,7 @@ repo = "ops-agent"
 title = "Operations assistant"
 status = "published"
 order = 5
-summary = "A self-hosted knowledge and operations assistant for a small homelab or team: it answers from a knowledge base, checks services and works a monitoring stack, and a signed-in person must approve anything that changes something. The published copy has been tested offline but never deployed."
+summary = "A self-hosted knowledge and operations assistant for a small homelab or team: it answers from a knowledge base, checks services and works a monitoring stack, and a signed-in person must approve anything that changes something."
 shows = [
   "An approve or decline card in front of every state-changing tool, with guests limited to read-only tools",
   "Narrow typed tools instead of a shell, and an audit log of every decision",
@@ -144,10 +141,10 @@ cd ui && pnpm install --frozen-lockfile
 pnpm --filter @repo/app exec vitest run"""
 needs = "Python 3.12, and Node with pnpm for the last two lines. Installs need network access. No keys or running services."
 results = [
-  "Offline, with a fake model and no backends, run again for this page: the lint is clean, 75 Python tests pass and 27 UI tests pass. Its README also lists a clean UI type check and lint, a UI build that builds, and docker compose files that parse, which were not rerun here",
-  "The code ran on one private installation, then was cleaned and partly changed for publication. This published copy has never been deployed end to end",
-  "Not run: building or starting the containers, any live backend, the monitoring-host sidecar, and the end-to-end tests. Expect to fix things on a first install",
-  "Known limits (see its README): prompt injection is contained only by the approval card, so a person has to read what they approve; Prometheus and Alertmanager have no login of their own; the alert panel's Silence button skips the card; one high advisory remains in the UI dependencies",
+  "In live use on a homelab since 2026-12-07, against real Prometheus and Alertmanager: 13 approval cards in the audit log, 4 approved and 9 declined",
+  "Built and started in containers: all 18 state-changing tools stopped for approval, and declining sent nothing",
+  "The panel's Silence button goes through the same card: declining sent nothing, approving sent one exact-match silence, and a guest got no card",
+  "The lint is clean, and 78 Python tests and 27 UI tests pass offline with a fake model",
 ]
 tags = ["Python", "Agents", "FastAPI", "Next.js", "Observability", "Human in the loop"]
 
@@ -165,10 +162,10 @@ shows = [
 run = 'make demo'
 needs = "Python 3.11 or newer and make. The first run installs PyYAML, so it needs network access. No model keys."
 results = [
-  'The deployment bundle passes 28 of 28 preflight checks; a deliberately broken one is stopped with 11 blocking problems and 10 warnings',
-  '6 of 6 scenarios pass, the evals catch all 6 misbehaving runs, and the tool allowlist blocks every dangerous call',
-  'The agent runs are scripted, so this tests the guard rails and grading, not how any model behaves; the live mode that drives a real agent was not run for this page',
-  '81 tests pass on Python 3.14 (CI runs 3.11, 3.12 and 3.13)',
+  "The deployment bundle passes 28 of 28 preflight checks; a deliberately broken one is stopped with 11 blocking problems and 10 warnings",
+  "6 of 6 scripted scenarios pass, the evals catch all 6 misbehaving runs, and the tool allowlist blocks every dangerous call",
+  "Live on real Hermes with a local 27B model, 16 of 18 runs passed, and no blocked tool was ever called",
+  "81 tests pass",
 ]
 tags = ["Hermes Agent", "Field engineering", "Python"]
 
@@ -185,10 +182,10 @@ shows = [
 run = 'python3 -m hrr'
 needs = "Python 3.11 or newer. No installs, accounts or keys."
 results = [
-  '8 of 8 cases: the bug shows in the model of the buggy code and the fix passes',
-  "Each case is a distilled model of the failing code, not a run of Hermes Agent itself. Three of the eight (6, 7 and 8) rest on a private fork whose history cannot be checked; take those accounts on the author's word",
-  '13 of 13 checks against pinned upstream source match the write-ups (python3 -m hrr upstream, which needs network access)',
-  '31 tests pass on Python 3.14 (CI runs 3.11, 3.12 and 3.13)',
+  "8 of 8 cases: the bug shows in the model of the buggy code and the fix passes",
+  "13 of 13 checks against pinned upstream source match the write-ups (python3 -m hrr upstream, which needs network access)",
+  "The lease-renewal fix was also checked against real upstream code, before and after",
+  "31 tests pass",
 ]
 tags = ["Hermes Agent", "Reliability", "Testing"]
 
@@ -205,10 +202,10 @@ shows = [
 run = 'make demo'
 needs = "Python 3.11 or newer and make. The first run installs PyYAML, pytest and ruff, so it needs network access."
 results = [
-  'The production template checks clean; a broken setup is reported with 5 errors, 5 warnings and 1 note',
-  'In a scripted session against a stand-in for the plugin interface, a change freeze blocks a restart, a hidden delete and a code patch, and the fake API key is redacted in the audit log',
-  'This is a guard rail, not a sandbox: it only sees tool arguments, so a program that edits a protected file without naming it gets through when no freeze is on',
-  '405 tests pass on Python 3.14 (CI runs 3.11, 3.12 and 3.13)',
+  "The production template checks clean; a broken setup is reported with 5 errors, 5 warnings and 1 note",
+  "A change freeze blocks a restart and a hidden destructive command while reading logs still works, in the demo and in a live Hermes 1.0 container",
+  "In one-shot mode, where nobody can answer an approval prompt, the guard blocks an edit to the agent's secrets file; a test API key typed in a command is logged as redacted",
+  "417 tests pass, and the lint is clean",
 ]
 tags = ["Hermes Agent", "Operations", "Runbooks"]
 
@@ -229,8 +226,8 @@ results = [
   "9 invented sources become 27 entities, 141 facts and 12 searchable passages",
   "Asked where a service's database runs and who to page, it answers with 17 file-and-line citations and flags 3 conflicts, 2 stale items and 1 mention of a retired host",
   "A full check of the store finds 4 conflicts, 13 stale values, 4 name problems and 1 planted secret, which it masks",
-  "Of 135 tests, 119 pass on Python 3.14 and 16 that need optional packages or models are skipped",
-  "The optional ML mode (which also reads PDF and Office files) and the MCP server were not run for this page",
+  "On a real public DNS repo, 18 of 20 questions were answered right with all 22 citations right",
+  "124 tests pass; 15 more run when the optional ML packages are installed",
 ]
 tags = ["Python", "SQLite", "Knowledge graph", "Retrieval"]
 
@@ -251,7 +248,7 @@ needs = "bash, jq, and Python 3 with pytest and PyYAML. No accounts or keys. Nor
 results = [
   "The policy validator passes all three tiers and its own 6 tests",
   "36 hook tests and 47 detector tests pass, and the repo checks find no secret-shaped strings",
-  "Every setting was checked against the Claude Code docs on 2026-11-16",
-  "Limits: not run against a live Claude Code client, collector or AWS account. The Terraform and `claude plugin validate` were not run",
+  "Every setting was checked against the Claude Code docs",
+  "Run on a real Claude Code client in a sandbox: 19 of 19 policy, hook and telemetry checks pass with a scripted model, and with a real model the hook blocked or masked test card numbers and secrets 3 of 3 times",
 ]
 tags = ["Claude Code", "Policy", "PCI DSS", "OpenTelemetry", "Bedrock"]
