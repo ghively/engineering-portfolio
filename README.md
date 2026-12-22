@@ -58,13 +58,16 @@ python3 -m unittest discover -s tests    # run the tests
 ## Privacy check
 
 The site is meant to stay general: no employer, no location, no email or phone.
-`python3 build.py check` scans both data files and the built page for anything
-that looks like an email address, phone number or street address.
+`python3 build.py check` scans both data files, this README and the built page
+for anything that looks like an email address, phone number or postal address.
+It reports the kind and the line, never the text itself, because CI logs on a
+public repo are public. It matches patterns, so an unusual format can get past
+it.
 
 To also check for words of your own, such as a company or town name, put them in
 a file called `.private-terms`, one per line. That file is git-ignored, so the
-words you're guarding never end up in the repo, and the check reports only the
-line where a match is, never the word itself.
+words you're guarding never end up in the repo. A term is found even if it is
+split over two lines; one of four characters or fewer has to stand alone.
 
 ## Publish it
 
@@ -94,7 +97,7 @@ runs when started by hand, so pushing code never publishes by accident:
 - [x] Projects still being built show a clear "In progress" placeholder, not empty boxes
 - [x] Repo links appear only once a project is published, so nothing points at a missing repo
 - [x] The data is checked before every build: missing fields, typos, bad statuses, duplicates
-- [x] A privacy check finds contact details and your own private words before they ship
+- [x] A privacy check looks for contact details and your own private words before they ship
 - [x] The page is a single file with no outside requests: no fonts, trackers or scripts from elsewhere
 - [x] Light and dark themes, following the system or a switch, with text contrast at WCAG AA or better
 - [x] Works with a keyboard: skip link, visible focus, headings in order, labelled sections
