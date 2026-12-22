@@ -41,6 +41,7 @@ REQUIRED = {
     "published": (),
 }
 OPTIONAL = ("featured", "tags")
+TEXT_FIELDS = ("repo", "title", "summary", "run", "needs")
 LIST_FIELDS = ("shows", "results", "tags")
 REPO_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -84,7 +85,14 @@ def validate(site: dict, projects: list[dict]) -> list[str]:
         isinstance(v, list) and all(isinstance(i, str) for i in v) for v in skills.values()
     ):
         problems.append("site.toml: [skills] must map a group name to a list of words")
-    for name, url in site.get("links", {}).items():
+    user = site.get("github_user")
+    if isinstance(user, str) and user.strip() and not re.fullmatch(r"[A-Za-z0-9-]+", user):
+        problems.append("site.toml: 'github_user' has characters GitHub won't accept")
+    links = site.get("links", {})
+    if not isinstance(links, dict):
+        problems.append("site.toml: [links] must map a name to a web address")
+        links = {}
+    for name, url in links.items():
         if url and not str(url).startswith("https://"):
             problems.append(f"site.toml: link '{name}' must start with https://")
 
@@ -111,10 +119,13 @@ def validate(site: dict, projects: list[dict]) -> list[str]:
                 isinstance(p[field], list) and all(isinstance(x, str) and x.strip() for x in p[field])
             ):
                 problems.append(f"{where}: '{field}' must be a list of non-empty strings")
+        for field in TEXT_FIELDS:
+            if field in p and not isinstance(p[field], str):
+                problems.append(f"{where}: '{field}' must be text in quotes")
         if "order" in p and not isinstance(p["order"], int):
             problems.append(f"{where}: 'order' must be a whole number")
-        repo = p.get("repo", "")
-        if repo and not REPO_NAME.match(repo):
+        repo = str(p.get("repo", ""))
+        if repo and (repo in (".", "..") or not REPO_NAME.match(repo)):
             problems.append(f"{where}: repo name '{repo}' has characters GitHub won't accept")
         if repo in seen_repos:
             problems.append(f"{where}: repo '{repo}' is listed twice")
@@ -126,12 +137,31 @@ def validate(site: dict, projects: list[dict]) -> list[str]:
     return problems
 
 
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
-PHONE = re.compile(r"(\+\d{1,3}[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b")
-STREET = re.compile(
-    r"\b\d{1,5}\s+(\w+\s){1,3}(Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Court|Ct|Boulevard|Blvd)\b\.?",
+EMAIL = re.compile(
+    r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+    r"|[\w.+-]+\s*[\[(]\s*at\s*[\])]\s*[\w-]+\s*(\.|[\[(]\s*dot\s*[\])])\s*\w+",
     re.IGNORECASE,
 )
+PHONE = re.compile(
+    r"(?<![\w.])(\+?\d{1,3}[\s.-]?)?(\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?![\w])"  # 555-555-0100, 5555550100
+    r"|(?<!\w)\+\d{1,3}[\s.-]?(\(?\d{1,5}\)?[\s.-]?){2,5}\d(?!\w)"                       # +44 20 7946 0958
+)
+# Any case, unless a word like "on" or "the" shows it is a sentence ("5 checks on the road").
+STREET_ANY_CASE = (
+    r"(?i:\b\d{1,5}[a-z]?\s+((?!(?:a|an|and|are|at|by|for|from|in|is|of|on|or|per|the|to|with)\s)[\w'.-]+\s+){1,3}"
+    r"(Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Court|Ct|Boulevard|Blvd)\b)"
+)
+# Endings that are also everyday words need a capitalised name in front.
+STREET_CAPITALISED = (
+    r"\b\d{1,5}[A-Za-z]?\s+([A-Z0-9][\w'.-]*\s+){1,3}"
+    r"(Street|Avenue|Road|Lane|Drive|Court|Circle|Cir|Place|Pl|Way|Terrace|Parkway|Pkwy|Highway|Hwy)\b"
+)
+PO_BOX = r"(?i:\bP\.?\s?O\.?\s+Box\s+\d+)"
+CITY_ZIP = (
+    r"\b[A-Z][\w.]+,?\s+(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI"
+    r"|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\s+\d{5}(-\d{4})?\b"
+)
+ADDRESS = re.compile("|".join((STREET_ANY_CASE, STREET_CAPITALISED, PO_BOX, CITY_ZIP)))
 
 
 def load_private_terms(path: Path = PRIVATE_TERMS_FILE) -> list[str]:
@@ -146,19 +176,29 @@ def load_private_terms(path: Path = PRIVATE_TERMS_FILE) -> list[str]:
     return terms
 
 
+def term_pattern(term: str) -> re.Pattern:
+    """A private term, whatever the spacing or line breaks between its words. A term of up to four
+    characters must stand alone, or "ado" would be found in "adopt"."""
+    pattern = r"\s+".join(re.escape(word) for word in term.split())
+    if len(term) <= 4:
+        pattern = rf"(?<![^\W_]){pattern}(?![^\W_])"
+    return re.compile(pattern, re.IGNORECASE)
+
+
 def privacy_scan(named_texts: dict[str, str], private_terms: list[str]) -> list[str]:
-    """Look for contact details and private words. Returns findings without echoing private terms."""
+    """Look for contact details and private words. A finding gives the kind and the line, never
+    the text itself: this output ends up in CI logs, which are public on a public repo."""
+    checks = [("looks like an email address", EMAIL), ("looks like a phone number", PHONE),
+              ("looks like a postal address", ADDRESS)]
+    checks += [(f"contains private term #{n} from .private-terms", term_pattern(term))
+               for n, term in enumerate(private_terms, start=1)]
     findings: list[str] = []
     for name, text in named_texts.items():
-        for label, pattern in (("an email address", EMAIL), ("a phone number", PHONE), ("a street address", STREET)):
+        text = html.unescape(text)  # the built page writes "&" as "&amp;"
+        for label, pattern in checks:
             for m in pattern.finditer(text):
-                line = text.count("\n", 0, m.start()) + 1
-                findings.append(f"{name}:{line}: looks like {label}: {m.group(0)!r}")
-        lowered = text.lower()
-        for n, term in enumerate(private_terms, start=1):
-            if term.lower() in lowered:
-                line = text.count("\n", 0, lowered.index(term.lower())) + 1
-                findings.append(f"{name}:{line}: contains private term #{n} from .private-terms")
+                line = text.count("\n", 0, m.end()) + 1  # the line the match ends on
+                findings.append(f"{name}:{line}: {label}")
     return findings
 
 
@@ -171,6 +211,12 @@ def e(text) -> str:
 
 def repo_url(site: dict, project: dict) -> str:
     return f"https://github.com/{site['github_user']}/{project['repo']}"
+
+
+def link_label(name: str) -> str:
+    if name.lower() in ("github", "linkedin"):
+        return {"github": "GitHub", "linkedin": "LinkedIn"}[name.lower()]
+    return name.capitalize() if name.islower() else name
 
 
 def render_list(items: list[str], cls: str = "") -> str:
@@ -234,7 +280,7 @@ def render(site: dict, projects: list[dict], css: str, js: str) -> str:
         for group, items in site.get("skills", {}).items()
     )
     links = "".join(
-        f'<li><a href="{e(url)}">{e(name.capitalize() if name.islower() else name)}</a></li>'
+        f'<li><a href="{e(url)}">{e(link_label(name))}</a></li>'
         for name, url in site.get("links", {}).items()
         if url
     )
@@ -368,7 +414,12 @@ def cmd_check(args) -> int:
 def cmd_serve(args) -> int:
     build()
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(DIST))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler) as httpd:
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    except (OSError, OverflowError) as exc:
+        print(f"Can't serve on port {args.port} ({exc}). Pick another with --port.", file=sys.stderr)
+        return 1
+    with server as httpd:
         print(f"Serving the site at http://127.0.0.1:{args.port}/  (Ctrl+C to stop)")
         try:
             httpd.serve_forever()

@@ -27,6 +27,6 @@ Each project says what it shows, the command that runs it, and what happened whe
 "Automation" = ["Python (reading and scripting)", "PowerShell", "Bash", "GitHub Actions", "GitLab CI/CD", "n8n"]
 "AI agents" = ["MCP servers", "Agent guard rails", "Retrieval and knowledge graphs", "Evals and tracing", "Model routing"]
 
-# Links shown in the header and footer. Leave a value empty to hide it.
+# Links shown in the header. Leave a value empty to hide it.
 [links]
 github = "https://github.com/ghively"
