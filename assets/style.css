@@ -107,7 +107,7 @@ h4 { font-size: 0.95rem; margin: 1.1rem 0 0.35rem; }
 .project-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
 .summary { margin: 0.6rem 0 0; }
 .project ul:not(.tags) { margin: 0; padding-left: 1.2rem; }
-.project li + li { margin-top: 0.25rem; }
+.project ul:not(.tags) li + li { margin-top: 0.25rem; }
 .placeholder { color: var(--muted); font-style: italic; margin: 1rem 0 0; }
 .needs { margin: 0.5rem 0 0; font-size: 0.95rem; }
 .repo-link { margin: 1rem 0 0; font-weight: 600; }
